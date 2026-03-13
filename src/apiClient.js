@@ -2,13 +2,18 @@ import axios from 'axios';
 
 const BASE_URL = 'https://api-challenge.agilefreaks.com/v1';
 
+const apiClient = axios.create({
+  baseURL: BASE_URL,
+  headers: { Accept: 'application/json' },
+});
+
 export async function getToken() {
-  const response = await axios.post(`${BASE_URL}/tokens`);
+  const response = await apiClient.post('/tokens');
   return response.data.token;
 }
 
 export async function getCoffeeShops(token) {
-  const response = await axios.get(`${BASE_URL}/coffee_shops`, {
+  const response = await apiClient.get('/coffee_shops', {
     params: { token },
   });
 
