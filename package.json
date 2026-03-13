@@ -24,6 +24,7 @@
     "nodemon": "^3.1.10"
   },
   "dependencies": {
+    "@babel/runtime": "^7.28.6",
     "axios": "^1.13.6"
   }
 }
