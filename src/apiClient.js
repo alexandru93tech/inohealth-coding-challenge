@@ -20,29 +20,38 @@ export async function getCoffeeShops(token) {
   return response.data;
 }
 
-export async function fetchCoffeeShops() {
-  try {
-    const token = await getToken();
-    const shops = await getCoffeeShops(token);
-    return shops;
-  } catch (error) {
-    if (error.response) {
-      const { status } = error.response;
+export async function fetchCoffeeShops(maxRetries = 3) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const token = await getToken();
+      const shops = await getCoffeeShops(token);
+      return shops;
+    } catch (error) {
+      const status = error.response?.status;
+      const isRetryable = !status || [503, 504].includes(status);
 
-      switch (status) {
-        case 401:
-          throw new Error('Unauthorized: invalid or expired token.');
-        case 406:
-          throw new Error('Not Acceptable: the server cannot produce a response in the requested format.');
-        case 503:
-          throw new Error('Service Unavailable: the API is temporarily down. Please try again later.');
-        case 504:
-          throw new Error('Gateway Timeout: the API did not respond in time. Please try again later.');
-        default:
-          throw new Error(`API error: received status ${status}.`);
+      if (isRetryable && attempt < maxRetries) {
+        const delay = 1000 * 2 ** (attempt - 1);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
       }
-    }
 
-    throw new Error(`Network error: ${error.message}`);
+      if (error.response) {
+        switch (status) {
+          case 401:
+            throw new Error('Unauthorized: invalid or expired token.');
+          case 406:
+            throw new Error('Not Acceptable: the server cannot produce a response in the requested format.');
+          case 503:
+            throw new Error('Service Unavailable: the API is temporarily down. Please try again later.');
+          case 504:
+            throw new Error('Gateway Timeout: the API did not respond in time. Please try again later.');
+          default:
+            throw new Error(`API error: received status ${status}.`);
+        }
+      }
+
+      throw new Error(`Network error: ${error.message}`);
+    }
   }
 }
